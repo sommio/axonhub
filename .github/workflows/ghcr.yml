@@ -2,7 +2,7 @@ name: Publish AxonHub to GHCR
 
 on:
   push:
-    branches: [ghcr]
+    branches: [develop]
 
 permissions:
   contents: read
