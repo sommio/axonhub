@@ -70,6 +70,7 @@ const STORAGE_POLICY_QUERY = `
       livePreview
       storeRequestBody
       requestBodyZstd
+      discardBase64Media
       storeResponseBody
       cleanupOptions {
         resourceType
@@ -274,6 +275,7 @@ export interface StoragePolicy {
   livePreview: boolean;
   storeRequestBody: boolean;
   requestBodyZstd: boolean;
+  discardBase64Media: boolean;
   storeResponseBody: boolean;
   cleanupOptions: CleanupOption[];
 }
@@ -295,6 +297,7 @@ export interface UpdateStoragePolicyInput {
   livePreview?: boolean;
   storeRequestBody?: boolean;
   requestBodyZstd?: boolean;
+  discardBase64Media?: boolean;
   storeResponseBody?: boolean;
   cleanupOptions?: CleanupOptionInput[];
 }

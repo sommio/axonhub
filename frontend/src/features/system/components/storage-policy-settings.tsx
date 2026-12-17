@@ -337,6 +337,7 @@ export function StoragePolicySettings() {
         storeChunks: storagePolicyState.storeChunks,
         livePreview: storagePolicyState.livePreview,
         storeRequestBody: storagePolicyState.storeRequestBody,
+        discardBase64Media: storagePolicyState.discardBase64Media,
         ...(requestBodyZstdChanged ? { requestBodyZstd } : {}),
         storeResponseBody: storagePolicyState.storeResponseBody,
         cleanupOptions: storagePolicyState.cleanupOptions.map((option) => ({
@@ -367,6 +368,7 @@ export function StoragePolicySettings() {
     storagePolicy.storeChunks !== storagePolicyState.storeChunks ||
     storagePolicy.livePreview !== storagePolicyState.livePreview ||
     storagePolicy.storeRequestBody !== storagePolicyState.storeRequestBody ||
+    storagePolicy.discardBase64Media !== storagePolicyState.discardBase64Media ||
     storagePolicy.storeResponseBody !== storagePolicyState.storeResponseBody ||
     (draft.cleanupOptions !== undefined && JSON.stringify(savedCleanupOptions) !== JSON.stringify(draft.cleanupOptions));
 
@@ -575,6 +577,21 @@ export function StoragePolicySettings() {
             />
           </div>
 
+          <div className='flex items-center justify-between gap-4'>
+            <div className='space-y-1'>
+              <Label htmlFor='storage-policy-discard-base64-media'>{t('system.storage.policy.discardBase64Media.label')}</Label>
+              <div id='storage-policy-discard-base64-media-description' className='text-muted-foreground text-sm'>
+                {t('system.storage.policy.discardBase64Media.description')}
+              </div>
+            </div>
+            <Switch
+              id='storage-policy-discard-base64-media'
+              aria-describedby='storage-policy-discard-base64-media-description'
+              checked={storagePolicyState.discardBase64Media}
+              onCheckedChange={(checked) => setDraft((current) => ({ ...current, discardBase64Media: checked }))}
+              disabled={storagePolicyDisabled || !storagePolicyState.storeRequestBody}
+            />
+          </div>
           <div className='flex items-start justify-between gap-4'>
             <div className='space-y-1'>
               <Label htmlFor='storage-policy-request-body-zstd'>{t('system.storage.policy.requestBodyZstd.label')}</Label>
