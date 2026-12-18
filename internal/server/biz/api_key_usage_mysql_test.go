@@ -11,6 +11,7 @@ import (
 	"context"
 	"database/sql"
 	"fmt"
+	"net"
 	"os"
 	"testing"
 	"time"
@@ -57,19 +58,32 @@ func runAPIKeyUsageSeriesMySQLNonUTCSession(t *testing.T, dsn string) {
 	ctx := t.Context()
 	cfg, err := mysql.ParseDSN(dsn)
 	require.NoError(t, err)
+	require.Equal(t, "tcp", cfg.Net)
+	host, _, err := net.SplitHostPort(cfg.Addr)
+	require.NoError(t, err)
+	require.Contains(t, []string{"127.0.0.1", "localhost", "::1"}, host)
+	require.Equal(t, "axonhub_usage_test", cfg.DBName)
 
 	admin, err := sql.Open("mysql", cfg.FormatDSN())
 	require.NoError(t, err)
+	t.Cleanup(func() { _ = admin.Close() })
 	require.NoError(t, admin.PingContext(ctx))
 
 	database := fmt.Sprintf("axonhub_usage_buckets_%d", time.Now().UnixNano())
 	_, err = admin.ExecContext(ctx, "CREATE DATABASE `"+database+"`")
 	require.NoError(t, err)
+	t.Cleanup(func() {
+		cleanupCtx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+		defer cancel()
+		_, err := admin.ExecContext(cleanupCtx, "DROP DATABASE IF EXISTS `"+database+"`")
+		require.NoError(t, err)
+	})
 
 	cfg.DBName = database
 	cfg.ParseTime = true
 	db, err := sql.Open("mysql", cfg.FormatDSN())
 	require.NoError(t, err)
+	t.Cleanup(func() { _ = db.Close() })
 	// Keep the explicit non-UTC session primitive on all queries in this test.
 	db.SetMaxOpenConns(1)
 	db.SetMaxIdleConns(1)
@@ -78,14 +92,7 @@ func runAPIKeyUsageSeriesMySQLNonUTCSession(t *testing.T, dsn string) {
 	require.NoError(t, err)
 
 	client := ent.NewClient(ent.Driver(entsql.OpenDB(dialect.MySQL, db)))
-	t.Cleanup(func() {
-		_ = client.Close()
-		_ = db.Close()
-		cleanupCtx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
-		defer cancel()
-		_, _ = admin.ExecContext(cleanupCtx, "DROP DATABASE IF EXISTS `"+database+"`")
-		_ = admin.Close()
-	})
+	t.Cleanup(func() { _ = client.Close() })
 	require.NoError(t, client.Schema.Create(ctx, migrate.WithForeignKeys(false)))
 
 	seedCtx := authz.WithTestBypass(ent.NewContext(ctx, client))

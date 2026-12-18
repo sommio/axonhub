@@ -192,6 +192,9 @@ func setupAPIKeyUsageTest(t *testing.T) usageTestEnv {
 		APIKeyService: apiKeySvc,
 		QuotaService:  quotaSvc,
 	})
+	handlers.Now = func() time.Time {
+		return time.Date(2026, time.January, 10, 0, 0, 0, 0, time.UTC)
+	}
 
 	router := gin.New()
 	router.Use(middleware.WithEntClient(client))

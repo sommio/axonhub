@@ -265,9 +265,9 @@ export default function APIKeyUsagePage() {
             <CardContent className='space-y-4'>
               <div className='grid gap-4 md:grid-cols-3'>
                 <div className='space-y-2'>
-                  <Label>{t('apiKeyUsage.filters.range')}</Label>
+                  <Label htmlFor='api-key-usage-range'>{t('apiKeyUsage.filters.range')}</Label>
                   <Select value={preset} onValueChange={(value) => applyPreset(value as RangeSelection)}>
-                    <SelectTrigger className='w-full' data-testid='api-key-usage-preset'>
+                    <SelectTrigger id='api-key-usage-range' className='w-full' data-testid='api-key-usage-preset'>
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
@@ -307,9 +307,10 @@ export default function APIKeyUsagePage() {
               </div>
               <div className='flex flex-col gap-3 sm:flex-row sm:items-end'>
                 <div className='space-y-2'>
-                  <Label>{t('apiKeyUsage.filters.bucket')}</Label>
+                  <Label htmlFor='api-key-usage-bucket'>{t('apiKeyUsage.filters.bucket')}</Label>
                   <Select value={range.bucket} onValueChange={(value) => applyBucket(value as UsageBucket)}>
-                    <SelectTrigger className='w-full sm:w-44' data-testid='api-key-usage-bucket'>
+                    <SelectTrigger id='api-key-usage-bucket' className='w-full sm:w-44' data-testid='api-key-usage-bucket'>
+
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent>

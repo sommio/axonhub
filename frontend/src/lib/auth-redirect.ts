@@ -8,6 +8,7 @@
 // 注意事项:
 //   未携带凭证的 401 不是过期会话，不能跳转 /sign-in。
 //   路径以 /oauth/ 开头时，401 必须留在当前页。离开页面会取消 /oauth/oidc/exchange。
+//   /api-key-usage 只使用 API key，账户查询的延迟 401 不能清理会话或跳转 /sign-in。
 //   登录回跳使用浏览器路径，必须位于当前部署路径内。
 import { appRoutePath } from './app-path.ts';
 
@@ -17,11 +18,16 @@ export function isAuthExchangePath(pathname: string): boolean {
   return pathname.startsWith('/oauth/');
 }
 
+function isSessionIsolatedPath(pathname: string): boolean {
+  return isAuthExchangePath(pathname) || pathname === '/api-key-usage';
+}
+
 // Only a request that presented a credential, on a page that is not itself
 // finishing login, should abandon the session and open the sign-in page.
 export function shouldRedirectUnauthorizedToSignIn(token: string, pathname: string): boolean {
-  return token.length > 0 && !isAuthExchangePath(appRoutePath(pathname) ?? '');
+  return token.length > 0 && !isSessionIsolatedPath(appRoutePath(pathname) ?? '');
 }
+
 
 // Resolve browser URL normalization before allowing a local return destination.
 export function getSafeRedirect(redirect?: string): string | undefined {

@@ -24,6 +24,16 @@ type APIKeyHandlersParams struct {
 type APIKeyHandlers struct {
 	APIKeyService *biz.APIKeyService
 	QuotaService  *biz.QuotaService
+	// Now overrides the clock for usage range open ends; nil uses xtime.UTCNow.
+	Now func() time.Time
+}
+
+func (h *APIKeyHandlers) now() time.Time {
+	if h.Now != nil {
+		return h.Now()
+	}
+
+	return xtime.UTCNow()
 }
 
 func NewAPIKeyHandlers(params APIKeyHandlersParams) *APIKeyHandlers {
@@ -58,7 +68,7 @@ func (h *APIKeyHandlers) Usage(c *gin.Context) {
 	c.Header("Cache-Control", "no-store")
 
 	ctx := c.Request.Context()
-	query, err := parseAPIKeyUsageQuery(c.Request.URL.Query(), xtime.UTCNow())
+	query, err := parseAPIKeyUsageQuery(c.Request.URL.Query(), h.now())
 	if err != nil {
 		JSONError(c, http.StatusBadRequest, err)
 		return

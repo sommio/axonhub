@@ -77,6 +77,7 @@ test('only returns to paths in the current deployment', (t) => {
   storeOIDCRedirect(redirect);
   assert.equal(consumeOIDCRedirect(), redirect);
   assert.equal(shouldRedirectUnauthorizedToSignIn('session-token', '/apps/axonhub/oauth/oidc/idp-callback'), false);
+  assert.equal(shouldRedirectUnauthorizedToSignIn('session-token', '/apps/axonhub/api-key-usage'), false);
   assert.equal(shouldRedirectUnauthorizedToSignIn('session-token', '/apps/axonhub/project/requests'), true);
 });
 
@@ -107,6 +108,15 @@ test('a 401 during OIDC exchange does not send the browser to sign-in', () => {
   assert.equal(shouldRedirectUnauthorizedToSignIn('', '/'), false);
   assert.equal(shouldRedirectUnauthorizedToSignIn('session-token', '/'), true);
 });
+
+test('a delayed account 401 on the API key usage page does not redirect or clear the session', (t) => {
+  setup(t);
+  assert.equal(shouldRedirectUnauthorizedToSignIn('stale-token', '/api-key-usage'), false);
+  assert.equal(shouldRedirectUnauthorizedToSignIn('stale-token', '/api-key-usage/notes'), true);
+  assert.equal(shouldRedirectUnauthorizedToSignIn('stale-token', '/dashboard'), true);
+});
+
+
 
 test('blocked session storage falls back without failing authentication', (t) => {
   setup(t);

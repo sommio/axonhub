@@ -24,6 +24,7 @@ export function APIKeyUsageChart({ usage }: UsageChartProps) {
   const formatCost = (value: number | string) => new Intl.NumberFormat(locale, { maximumFractionDigits: 6 }).format(Number(value));
   const formatBucketTime = (timestamp: string, includeTime: boolean) =>
     new Date(timestamp).toLocaleString(locale, {
+      year: 'numeric',
       month: 'short',
       day: 'numeric',
       hour: includeTime ? '2-digit' : undefined,
@@ -151,8 +152,9 @@ export function APIKeyUsageChart({ usage }: UsageChartProps) {
                   {points.map((point) => (
                     <tr key={point.start_time} className='border-t' data-testid='api-key-usage-bucket-row'>
                       <td className='px-3 py-2 whitespace-nowrap'>{formatBucketTime(point.start_time, true)}</td>
-                      <td className='px-3 py-2 text-right tabular-nums'>{formatNumber(point.request_count)}</td>
-                      <td className='px-3 py-2 text-right tabular-nums'>{formatNumber(point.total_tokens)}</td>
+                      <td className='px-3 py-2 text-right tabular-nums'>{point.request_count.toLocaleString(locale)}</td>
+                      <td className='px-3 py-2 text-right tabular-nums'>{point.total_tokens.toLocaleString(locale)}</td>
+
                       <td className='px-3 py-2 text-right tabular-nums'>{formatCost(point.total_cost)}</td>
                     </tr>
                   ))}

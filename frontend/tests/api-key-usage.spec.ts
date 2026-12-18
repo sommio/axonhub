@@ -61,6 +61,8 @@ test('API-key-only visitor can chart usage without URL, storage, or admin-sessio
   await expect(page.getByTestId('api-key-usage-results')).toBeVisible();
   await expect(page.getByTestId('api-key-usage-summary-tokens')).toContainText('300');
   await expect(page.getByTestId('api-key-usage-chart')).toBeVisible();
+  await expect(page.getByLabel('Range')).toHaveAttribute('data-testid', 'api-key-usage-preset');
+  await expect(page.getByLabel('Bucket size')).toHaveAttribute('data-testid', 'api-key-usage-bucket');
   await page.locator('summary').click();
   await expect(page.getByTestId('api-key-usage-bucket-row')).toHaveCount(2);
 
@@ -129,20 +131,61 @@ test('invalid self-service key does not clear an existing user JWT or redirect',
   expect(adminCalls).toEqual([]);
 });
 
+test('a delayed account 401 does not redirect or clear state on the API key usage page', async ({ page }) => {
+  const accountGate = Promise.withResolvers<void>();
+  let accountRequestStarted = false;
+
+  await page.addInitScript(() => localStorage.setItem('axonhub_access_token', 'expired-user-jwt'));
+  await mockPublicSystem(page);
+  await page.route('**/admin/graphql', async (route) => {
+    accountRequestStarted = true;
+    await accountGate.promise;
+    await route.fulfill({
+      status: 401,
+      json: { errors: [{ message: 'expired account session', extensions: { code: 'UNAUTHENTICATED' } }] },
+    });
+  });
+
+  await page.goto('/', { waitUntil: 'domcontentloaded' });
+  await expect.poll(() => accountRequestStarted).toBe(true);
+
+  await page.evaluate(() => {
+    window.history.pushState({}, '', '/api-key-usage');
+    window.dispatchEvent(new PopStateEvent('popstate'));
+  });
+  await expect(page.getByTestId('api-key-usage-key-input')).toBeVisible();
+
+  const rejected = page.waitForResponse((response) => response.url().includes('/admin/graphql') && response.status() === 401);
+  accountGate.resolve();
+  await rejected;
+  await page.waitForLoadState('networkidle');
+
+  await expect(page).toHaveURL(/\/api-key-usage$/);
+  await expect(page.getByTestId('api-key-usage-key-input')).toBeVisible();
+  expect(await page.evaluate(() => localStorage.getItem('axonhub_access_token'))).toBe('expired-user-jwt');
+});
+
 for (const staleStatus of [200, 401]) {
   test(`stale ${staleStatus} response cannot replace a newer request or clear state`, async ({ page }) => {
     let requestCount = 0;
-    let releaseFirst: () => void = () => {};
-    const firstResponseGate = new Promise<void>((resolve) => {
-      releaseFirst = resolve;
-    });
+    const firstResponseGate = Promise.withResolvers<void>();
 
     await mockPublicSystem(page);
+    await page.addInitScript(() => {
+      const nativeFetch = window.fetch.bind(window);
+      window.fetch = (input, init) => {
+        const url = typeof input === 'string' ? input : input instanceof URL ? input.toString() : input.url;
+        if (url.includes('/v1/usage')) {
+          return nativeFetch(input, { ...init, signal: undefined });
+        }
+        return nativeFetch(input, init);
+      };
+    });
     await page.route('**/v1/usage?*', async (route) => {
       requestCount += 1;
       const url = new URL(route.request().url());
       if (requestCount === 1) {
-        await firstResponseGate;
+        await firstResponseGate.promise;
         if (staleStatus === 401) {
           await route.fulfill({ status: 401, json: { error: { message: 'Invalid API key' } } });
         } else {
@@ -160,14 +203,17 @@ for (const staleStatus of [200, 401]) {
     await page.getByTestId('api-key-usage-submit').click();
     await expect.poll(() => requestCount).toBe(1);
 
-    await page.getByTestId('api-key-usage-clear').click();
-    await page.getByTestId('api-key-usage-key-input').fill(otherSecret);
-    await page.getByTestId('api-key-usage-submit').click();
+    await page.getByTestId('api-key-usage-bucket').click();
+    await page.getByRole('option', { name: 'Hourly', exact: true }).click();
+    await expect.poll(() => requestCount).toBe(2);
     await expect(page.getByTestId('api-key-usage-results')).toBeVisible();
     await expect(page.getByTestId('api-key-usage-summary-tokens')).toContainText('300');
 
-    releaseFirst();
+    const staleResponse = page.waitForResponse((response) => response.url().includes('/v1/usage') && response.status() === staleStatus);
+    firstResponseGate.resolve();
+    await staleResponse;
     await page.waitForLoadState('networkidle');
+
     await expect(page.getByTestId('api-key-usage-results')).toBeVisible();
     await expect(page.getByTestId('api-key-usage-summary-tokens')).toContainText('300');
     await expect(page.getByTestId('api-key-usage-error')).toHaveCount(0);
