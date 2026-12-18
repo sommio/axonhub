@@ -81,7 +81,9 @@ describe('APIKeyUsageChart', () => {
     expect(rows[0].textContent).toContain('1,234');
     expect(rows[0].textContent).toContain('56,789');
     expect(rows[0].textContent).not.toContain('1.2K');
-    expect(container.textContent).toContain('1.25');
+    expect(container.querySelector('[data-testid="api-key-usage-summary-requests"]')?.textContent).toContain('1.2K');
+    expect(container.querySelector('[data-testid="api-key-usage-summary-tokens"]')?.textContent).toContain('57K');
+    expect(container.querySelector('[data-testid="api-key-usage-summary-cost"]')?.textContent).toContain('1.25');
 
     await act(async () => {
       root.unmount();
