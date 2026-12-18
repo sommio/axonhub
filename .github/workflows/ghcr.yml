@@ -81,9 +81,9 @@ jobs:
           SOURCE_SHA: ${{ needs.build.outputs.revision }}
         run: |
           docker buildx imagetools create -t "$IMAGE:$TAG" "$IMAGE@$AMD64" "$IMAGE@$ARM64"
-          digest=$(docker buildx imagetools inspect "$IMAGE:$TAG" | sed -n 's/^Digest:[[:space:]]*//p')
+          inspect=$(docker buildx imagetools inspect "$IMAGE:$TAG")
           echo "Trigger SHA:     $TRIGGER_SHA"
           echo "Source SHA:      $SOURCE_SHA"
           echo "Image tag:       $IMAGE:$TAG"
-          echo "Manifest digest: $digest"
-          docker buildx imagetools inspect "$IMAGE:$TAG"
+          echo "Manifest digest: $(printf '%s\n' "$inspect" | sed -n 's/^Digest:[[:space:]]*//p')"
+          printf '%s\n' "$inspect"
